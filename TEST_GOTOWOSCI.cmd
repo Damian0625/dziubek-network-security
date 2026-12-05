@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-DziubekNetwork.exe --readiness
+start "" /wait "%~dp0DziubekNetwork.exe" --test-gotowosci
