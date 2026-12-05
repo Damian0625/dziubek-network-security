@@ -48,6 +48,12 @@ type stat struct {
 	Bytes    uint64 `json:"bytes"`
 }
 
+type reportEntry struct {
+	Name     string `json:"name"`
+	Size     int64  `json:"size"`
+	Modified string `json:"modified"`
+}
+
 func command(ctx context.Context, name string, args ...string) ([]byte, error) {
 	c := exec.CommandContext(ctx, name, args...)
 	hide(c)
@@ -246,6 +252,59 @@ func (a *app) saveReport(report map[string]any) (map[string]string, error) {
 	}
 	return map[string]string{"path": f.Name()}, nil
 }
+// Lists saved report files without reading their contents.
+func (a *app) listReports() ([]reportEntry, error) {
+	dir := filepath.Join(a.root, "reports")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []reportEntry{}, nil
+		}
+		return nil, err
+	}
+	r := []reportEntry{}
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		r = append(r, reportEntry{Name: e.Name(), Size: info.Size(), Modified: info.ModTime().UTC().Format(time.RFC3339)})
+	}
+	sort.Slice(r, func(i, j int) bool { return r[i].Modified > r[j].Modified })
+	return r, nil
+}
+
+// Reads one previously saved report by file name only; rejects anything that is
+// not a plain file name inside the reports directory.
+func (a *app) readReport(name string) (json.RawMessage, error) {
+	if name == "" || name != filepath.Base(name) || strings.ContainsAny(name, "/\\:") || !strings.HasSuffix(name, ".json") {
+		return nil, errors.New("Nieprawidłowa nazwa raportu")
+	}
+	dir := filepath.Join(a.root, "reports")
+	p := filepath.Join(dir, name)
+	if filepath.Dir(p) != dir {
+		return nil, errors.New("Nieprawidłowa nazwa raportu")
+	}
+	info, err := os.Lstat(p)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errors.New("Nieprawidłowy plik raportu")
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(b) {
+		return nil, errors.New("Uszkodzony plik raportu")
+	}
+	return json.RawMessage(b), nil
+}
+
 func (a *app) api(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Dziubek-Key")), []byte(a.key)) != 1 {
@@ -304,6 +363,10 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		v, e = a.saveReport(report)
+	case "reports":
+		v, e = a.listReports()
+	case "reports/view":
+		v, e = a.readReport(r.URL.Query().Get("name"))
 	case "snapshot":
 		v, e = a.ps(ctx, snap)
 	case "audit":
