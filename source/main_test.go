@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -132,6 +133,81 @@ func TestReport(t *testing.T) {
 			if e != nil || !strings.Contains(string(b), `"test": 42`) {
 				t.Fatal(e, string(b))
 			}
+		}
+	}
+}
+
+func TestReportHistory(t *testing.T) {
+	a := &app{key: "test", root: t.TempDir(), run: fake}
+	entries, err := a.listReports()
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("empty history: %v, %v", entries, err)
+	}
+	dir := filepath.Join(a.root, "reports")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for i, name := range []string{"old.json", "new.json", "ignored.txt"} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(`{"test":42}`), 0600); err != nil {
+			t.Fatal(err)
+		}
+		stamp := time.Unix(int64(1700000000+i*60), 0)
+		if err := os.Chtimes(p, stamp, stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	entries, err = a.listReports()
+	if err != nil || len(entries) != 2 || entries[0].Name != "new.json" || entries[1].Name != "old.json" || entries[0].Size != 11 {
+		t.Fatalf("unexpected report list: %v, %v", entries, err)
+	}
+	if _, err := time.Parse(time.RFC3339, entries[0].Modified); err != nil {
+		t.Fatal(err)
+	}
+	b, err := a.readReport("new.json")
+	if err != nil || string(b) != `{"test":42}` {
+		t.Fatalf("report: %s, %v", b, err)
+	}
+	for _, name := range []string{"", "../outside.json", "..\\outside.json", "C:outside.json", "missing.json", "ignored.txt"} {
+		if _, err := a.readReport(name); err == nil {
+			t.Errorf("accepted invalid report name %q", name)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "bad.json"), []byte("not JSON"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.readReport("bad.json"); err == nil {
+		t.Fatal("accepted invalid JSON")
+	}
+}
+
+func TestReportHistoryEndpoints(t *testing.T) {
+	a := &app{key: "test", root: t.TempDir(), run: fake}
+	saved, err := a.saveReport(map[string]any{"test": 42})
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Base(saved["path"])
+	for _, x := range []struct {
+		method, path, key string
+		code              int
+		want              string
+	}{
+		{"GET", "/api/reports", "test", 200, name},
+		{"GET", "/api/reports/view?name=" + name, "test", 200, `"test":42`},
+		{"GET", "/api/reports", "", 403, ""},
+		{"GET", "/api/reports/view?name=" + name, "", 403, ""},
+		{"POST", "/api/reports", "test", 405, ""},
+		{"POST", "/api/reports/view?name=" + name, "test", 405, ""},
+		{"GET", "/api/reports/view?name=..%2Foutside.json", "test", 502, ""},
+		{"GET", "/api/reports/view?name=missing.json", "test", 502, ""},
+	} {
+		r := httptest.NewRequest(x.method, x.path, nil)
+		r.Header.Set("X-Dziubek-Key", x.key)
+		w := httptest.NewRecorder()
+		a.handler().ServeHTTP(w, r)
+		if w.Code != x.code || !strings.Contains(w.Body.String(), x.want) {
+			t.Errorf("%s %s: %d %s", x.method, x.path, w.Code, w.Body.String())
 		}
 	}
 }
