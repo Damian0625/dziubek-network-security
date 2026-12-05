@@ -1,0 +1,12 @@
+DZIUBEK SOFTWARE — NETWORK SECURITY PORTABLE 0.9
+Wersja rozwojowa, NIE pełny odpowiednik Wifite/Wireshark.
+
+Rozpakuj całość w zapisywalnym katalogu. DziubekNetwork.exe uruchamia lokalny interfejs w Edge (tryb aplikacji) lub w przeglądarce domyślnej. Nie potrzebuje Pythona, WSL ani dodatkowego serwera. Zakończ przyciskiem „Zakończ”.
+
+Zakres: odczyt adapterów, skan Wi-Fi Windows, odczyt lokalnych liczników ruchu, pamięci DNS i sąsiadów IPv4, połączeń TCP, zapory i konfiguracji profili; odczyt metadanych PCAP; zagregowany pomiar własnego ruchu przez TShark/Npcap; raport JSON; wykrywanie adaptera Atheros AR9271. Bez Mango.
+
+TShark musi być dostępny z oficjalnej instalacji Wireshark lub jako pełny katalog w engines/Wireshark. Npcap jest odrębnym sterownikiem Windows. Nie zostały dołączone; brak integracji Wifit3. Monitor Mode tylko stan sprzętu, nie uruchamia trybu radiowego. Nie jest to finalna wersja.
+
+Ustawienia → Test gotowości i zapis raportu: wynik rozróżnia wykrywanie sprzętu, TShark, odczyt syntetycznego PCAP i lokalny test TCP. Nie jest potwierdzeniem pełnej gotowości ani testem fizycznego adaptera.
+
+Raporty mogą zawierać prywatne informacje. Nie publikuj raportów, konfiguracji ani plików przechwytywania.
