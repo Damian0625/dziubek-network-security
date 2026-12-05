@@ -1,0 +1,49 @@
+name: Windows portable
+on:
+  push:
+    paths:
+      - 'source/**'
+      - 'CZYTAJ.txt'
+      - 'engines/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: source/go.mod
+          cache: false
+      - name: Test and vet
+        working-directory: source
+        run: |
+          go test ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check ui/app.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows x64
+        working-directory: source
+        run: |
+          $env:GOARCH = 'amd64'
+          $env:CGO_ENABLED = '0'
+          go build -trimpath -ldflags '-s -w -H windowsgui' -o ../DziubekNetwork.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package development build
+        run: |
+          New-Item -ItemType Directory -Force dist/portable, dist/portable/config, dist/portable/reports | Out-Null
+          Copy-Item DziubekNetwork.exe,CZYTAJ.txt,TEST_GOTOWOSCI.cmd -Destination dist/portable
+          Copy-Item engines -Recurse -Destination dist/portable
+          Compress-Archive -Path dist/portable/* -DestinationPath dist/DziubekNetwork-development.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DziubekNetwork-development-x64
+          path: dist/DziubekNetwork-development.zip
+          if-no-files-found: error
