@@ -1,11 +1,8 @@
 # Dziubek Network Security Portable
 
-Dziubek Software — aplikacja diagnostyczna Windows 10/11 x64, bez Mango. Zatwierdzony interfejs z kaczką.
+Dziubek Software — publiczne repozytorium projektu Windows 10/11 x64. Wersja rozwojowa 0.9, bez Mango. Źródła kodu są w `source/` i odpowiadają archiwum 0.9; pliki brand.jpg i art.jpg to zmniejszone kopie tych samych grafik (400 px szerokości). Oryginały o wyższej rozdzielczości pozostają w archiwum źródłowym poza repozytorium.
 
-## Stan projektu
-Wersja rozwojowa 0.9 została przygotowana poza repozytorium. Import pełnego kodu źródłowego i zasobów graficznych pozostaje do wykonania. Nie jest to wydanie finalne.
+## GitHub Actions
+Workflow `Windows portable` wykonuje testy Go, kontrolę JS, kompilację i pakowanie ZIP na Windows. Artefakt jest wydaniem rozwojowym. Nie potwierdza testów fizycznego ALFA ani sterownika Npcap. Nie dołącza silników zewnętrznych. Wifit3 i aktywny Monitor Mode nie są zaimplementowane.
 
-## Kompilacja
-Workflow Windows portable uruchamia testy Go, kontrolę JavaScript i buduje paczkę ZIP po wgraniu katalogu `source/` oraz plików pakowania. Zewnętrzny TShark i sterownik Npcap wymagają osobnej weryfikacji. Fizyczny adapter ALFA AWUS036NHA nie jest dostępny na hostowanym runnerze.
-
-Program służy do diagnostyki własnych urządzeń i autoryzowanych sieci. Nie publikujemy danych przechwyconych z sieci, haseł ani prywatnych konfiguracji.
+Szczegóły zakresu: `CZYTAJ.txt`; historia weryfikacji: `TESTY.txt`. Program służy do diagnostyki własnych urządzeń. Nie publikować lokalnych raportów, konfiguracji, haseł ani nagrań ruchu.
