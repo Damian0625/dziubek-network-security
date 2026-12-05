@@ -1,0 +1,10 @@
+/DziubekNetwork.exe
+/dist/
+/reports/*
+/config/*
+/engines/*
+!/engines/README.txt
+*.pcap
+*.pcapng
+*.cap
+.env
